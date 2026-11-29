@@ -18,6 +18,7 @@ public class WaveManager : MonoBehaviour
     private readonly Queue<ZombieData> spawnQueue = new Queue<ZombieData>();
     private readonly List<Zombie> aliveZombies = new List<Zombie>();
     private int currentWave;
+    private SpriteRenderer playerSprite;   // ใช้คัดลอก Sorting Layer / Order ให้ซอมบี้
 
     public int CurrentWave => currentWave;
     public int ZombiesRemaining => spawnQueue.Count + aliveZombies.Count;
@@ -107,10 +108,28 @@ public class WaveManager : MonoBehaviour
         ZombieData data = spawnQueue.Dequeue();
         Transform point = spawnPoints[Random.Range(0, spawnPoints.Length)];
 
-        Zombie zombie = Instantiate(data.prefab, point.position, Quaternion.identity);
+        // วางซอมบี้ให้อยู่ระนาบ Z เดียวกับผู้เล่น
+        Vector3 spawnPos = point.position;
+        spawnPos.z = player.transform.position.z;
+
+        Zombie zombie = Instantiate(data.prefab, spawnPos, Quaternion.identity);
+        MatchPlayerSorting(zombie);
         zombie.Init(data, player);
         zombie.Died += OnZombieDied;
         aliveZombies.Add(zombie);
+    }
+
+    // ให้ซอมบี้ทุกตัวอยู่ Sorting Layer และ Order in Layer เดียวกับผู้เล่น (ไม่ถูกพื้น/Tilemap ทับ)
+    private void MatchPlayerSorting(Zombie zombie)
+    {
+        if (playerSprite == null) playerSprite = player.GetComponentInChildren<SpriteRenderer>();
+        if (playerSprite == null) return;
+
+        foreach (var sr in zombie.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            sr.sortingLayerID = playerSprite.sortingLayerID;
+            sr.sortingOrder = playerSprite.sortingOrder;
+        }
     }
 
     public void OnZombieDied(Zombie zombie)

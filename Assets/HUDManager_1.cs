@@ -19,7 +19,7 @@ public class HUDManager : MonoBehaviour
     {
         Instance = this;
         BuildUI();
-        SetHP(100, 100);
+        SetHP(50, 50);
         SetSpeed(5f);
         SetWave(1);
         RefreshSkill();
@@ -60,6 +60,13 @@ public class HUDManager : MonoBehaviour
     public void ShowOverclock(float duration)
     {
         overclockLeft = duration;
+        RefreshSkill();
+    }
+
+    // ตั้งเวลาที่เหลือโดยตรง (ใช้โดย HUDLink ทุกเฟรม)
+    public void SetOverclockTime(float secondsLeft)
+    {
+        overclockLeft = Mathf.Max(0f, secondsLeft);
         RefreshSkill();
     }
 
