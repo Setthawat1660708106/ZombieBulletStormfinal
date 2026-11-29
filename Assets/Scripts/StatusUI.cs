@@ -11,6 +11,6 @@ public class StatusUI : MonoBehaviour
     {
         if (player == null || text == null) return;
         var s = player.Status;
-        text.text = $"HP: {s.Hp}/{s.MaxHp}\nDamage: {player.GetCurrentDamage()}\nSpeed: {player.GetCurrentSpeed():0.0}";
+        text.text = $"Damage: {player.GetCurrentDamage()}\nSpeed: {player.GetCurrentSpeed():0.0}";
     }
 }
