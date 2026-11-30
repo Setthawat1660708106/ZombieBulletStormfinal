@@ -21,3 +21,6 @@ MonoBehaviour:
   attackCooldown: 1
   attackWindup: 0.25
   dropChance: 0.3
+  scale: 1
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  isBoss: 0

@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
@@ -20,6 +21,9 @@ public class Player : MonoBehaviour, IDamageable
     private Rigidbody2D rb;
     private EffectManager effects;
     private Camera cam;
+    private SpriteRenderer bodySprite;     // ใช้กระพริบแดงตอนโดนตี
+    private Color bodyColor = Color.white;
+    private Coroutine hurtFlash;
 
     // Input actions created in code, so no Input Actions asset is needed.
     private InputAction moveAction;
@@ -38,6 +42,8 @@ public class Player : MonoBehaviour, IDamageable
         effects = GetComponent<EffectManager>();
         cam = Camera.main;
         status.Init();
+        bodySprite = sprite != null ? sprite : GetComponentInChildren<SpriteRenderer>();
+        if (bodySprite != null) bodyColor = bodySprite.color;
         if (mapTilemap != null) mapTilemap.CompressBounds(); // ตัดช่องว่างที่ไม่มี Tile ออก
 
         moveAction = new InputAction("Move", InputActionType.Value);
@@ -145,6 +151,7 @@ public class Player : MonoBehaviour, IDamageable
         Vector2 spawnPos = (Vector2)transform.position + aimDir * muzzleDistance;
         Bullet bullet = Instantiate(bulletPrefab, spawnPos, Quaternion.identity);
         bullet.Init(GetCurrentDamage(), aimDir);
+        AudioManager.Play("shoot", 0.35f, 0.08f, 0.05f);
     }
 
     // Values after buffs/debuffs are applied
@@ -156,13 +163,35 @@ public class Player : MonoBehaviour, IDamageable
 
     public void TakeDamage(int amount)
     {
+        if (status.Hp <= 0) return;
+
+        // Feedback: เสียง + จอสั่น + ตัวเลขดาเมจสีแดง + ตัวกระพริบแดง
+        AudioManager.Play("hurt", 0.8f, 0.05f, 0.12f);
+        CameraShake.Shake(0.18f, 0.2f);
+        DamagePopup.Spawn(transform.position + Vector3.up * 0.6f, amount, new Color(1f, 0.3f, 0.3f));
+        if (bodySprite != null && isActiveAndEnabled)
+        {
+            if (hurtFlash != null) StopCoroutine(hurtFlash);
+            hurtFlash = StartCoroutine(HurtFlash());
+        }
+
         if (status.TakeDamage(amount)) Die();
+    }
+
+    private IEnumerator HurtFlash()
+    {
+        bodySprite.color = new Color(1f, 0.35f, 0.35f);
+        yield return new WaitForSeconds(0.1f);
+        bodySprite.color = bodyColor;
+        hurtFlash = null;
     }
 
     public void Die()
     {
         Debug.Log("Player died");
         rb.linearVelocity = Vector2.zero;
+        if (bodySprite != null) bodySprite.color = bodyColor;
+        CameraShake.Shake(0.35f, 0.4f);
         enabled = false;
         Died?.Invoke();
     }

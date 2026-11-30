@@ -20,4 +20,11 @@ public class ZombieData : ScriptableObject
 
     [Header("Drop")]
     [Range(0f, 1f)] public float dropChance = 0.3f;
+
+    [Header("Look")]
+    public float scale = 1f;              // ขนาดตัว (บอส = ใหญ่)
+    public Color tint = Color.white;      // สีย้อมให้แยกประเภทได้
+
+    [Header("Boss")]
+    public bool isBoss;                   // บอสจะเกิดเป็นตัวสุดท้ายของ Wave และมีหลอดเลือดบน HUD
 }

@@ -12,6 +12,7 @@ public class Zombie : MonoBehaviour, IDamageable
 
     protected ZombieData data;
     protected int hp;
+    protected int maxHp;
     protected EffectManager effects;
 
     private Rigidbody2D rb;
@@ -20,11 +21,16 @@ public class Zombie : MonoBehaviour, IDamageable
     private bool isDead;
     private float nextAttackTime;
     private readonly HashSet<string> animParams = new HashSet<string>();
+    private Color baseColor = Color.white;
+    private Coroutine hitFlash;
 
     // Raised once when this zombie dies (WaveManager listens; item drop will too).
     public event Action<Zombie> Died;
 
     public ZombieData Data => data;
+    public int Hp => hp;
+    public int MaxHp => maxHp;
+    public bool IsBoss => data != null && data.isBoss;
     public EffectManager Effects => effects;
 
     protected virtual void Awake()
@@ -41,11 +47,17 @@ public class Zombie : MonoBehaviour, IDamageable
         }
     }
 
-    public void Init(ZombieData zombieData, Player player)
+    // hpMultiplier: ให้ WaveManager เพิ่มเลือดบอสตาม Wave ได้
+    public void Init(ZombieData zombieData, Player player, float hpMultiplier = 1f)
     {
         data = zombieData;
         target = player;
-        hp = data.maxHp;
+        maxHp = Mathf.Max(1, Mathf.RoundToInt(data.maxHp * hpMultiplier));
+        hp = maxHp;
+
+        transform.localScale = Vector3.one * Mathf.Max(0.1f, data.scale);
+        baseColor = data.tint;
+        if (sprite != null) sprite.color = baseColor;
     }
 
     private void FixedUpdate()
@@ -108,12 +120,33 @@ public class Zombie : MonoBehaviour, IDamageable
         if (isDead) return;
 
         hp -= amount;
+
+        // Feedback: ตัวเลขดาเมจ (ดาเมจสูง = สีเหลืองตัวใหญ่) + เสียง + กระพริบแดง
+        bool bigHit = amount >= 20;
+        DamagePopup.Spawn(transform.position + Vector3.up * (0.5f * transform.localScale.y), amount,
+                          bigHit ? new Color(1f, 0.85f, 0.25f) : Color.white, bigHit ? 6.5f : 5f);
+        AudioManager.Play("hit", 0.35f, 0.15f, 0.04f);
+
         if (hp <= 0)
         {
             Die();
             return;
         }
+
+        if (sprite != null)
+        {
+            if (hitFlash != null) StopCoroutine(hitFlash);
+            hitFlash = StartCoroutine(HitFlash());
+        }
         SetTrigger("Hurt");
+    }
+
+    private IEnumerator HitFlash()
+    {
+        sprite.color = Color.Lerp(baseColor, new Color(1f, 0.2f, 0.2f), 0.85f);
+        yield return new WaitForSeconds(0.08f);
+        sprite.color = baseColor;
+        hitFlash = null;
     }
 
     public virtual void Die()
@@ -122,7 +155,18 @@ public class Zombie : MonoBehaviour, IDamageable
         isDead = true;
 
         StopAllCoroutines();
+        if (sprite != null) sprite.color = baseColor;
         rb.linearVelocity = Vector2.zero;
+
+        if (IsBoss)
+        {
+            AudioManager.Play("boss_death", 1f, 0f, 0f);
+            CameraShake.Shake(0.35f, 0.5f);
+        }
+        else
+        {
+            AudioManager.Play("zombie_death", 0.55f, 0.12f, 0.05f);
+        }
         rb.simulated = false; // no more collisions: bullets pass through the corpse
         SetTrigger("Dead");
 

@@ -16,4 +16,8 @@ MonoBehaviour:
   isBossWave: 0
   entries:
   - zombie: {fileID: 11400000, guid: 6b05f850714d1054b9a2c89cb100d25a, type: 2}
-    count: 35
+    count: 20
+  - zombie: {fileID: 11400000, guid: 17d765363e0143f289754b7c17c69be8, type: 2}
+    count: 10
+  - zombie: {fileID: 11400000, guid: 9c6b26e586164621b47a44b1e1ea6f1f, type: 2}
+    count: 5

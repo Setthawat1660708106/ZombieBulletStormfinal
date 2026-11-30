@@ -31,6 +31,7 @@ public class PickupItem : MonoBehaviour
     public void OnPickup(Player player)
     {
         Debug.Log($"Picked up: {itemType}");
+        AudioManager.Play("pickup", 0.8f, 0.03f, 0.05f);
 
         switch (itemType)
         {

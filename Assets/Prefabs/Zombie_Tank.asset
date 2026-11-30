@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31d8719c52794d042b2251abc1549161, type: 3}
+  m_Name: Zombie_Tank
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieData
+  zombieName: Tank Zombie
+  prefab: {fileID: 7222067725600896176, guid: c66c07115c90ea649b98693faf2d254c, type: 3}
+  maxHp: 90
+  moveSpeed: 1.3
+  damage: 10
+  attackRange: 1.7
+  attackCooldown: 1.4
+  attackWindup: 0.25
+  dropChance: 0.5
+  scale: 1.3
+  tint: {r: 0.75, g: 0.7, b: 1, a: 1}
+  isBoss: 0

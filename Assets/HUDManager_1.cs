@@ -12,6 +12,7 @@ public class HUDManager : MonoBehaviour
     [SerializeField] private Player player;
     [SerializeField] private WaveManager waveManager;
     [SerializeField] private OverclockSkill overclock;
+    [SerializeField] private GameManager gameManager;
 
     [Header("หลอด HP")]
     [SerializeField] private int hpSegments = 18;
@@ -47,6 +48,14 @@ public class HUDManager : MonoBehaviour
     private Image skillIcon;
     private BuffRow doubleDamageRow, speedBoostRow, fireRateRow, overclockRow;
 
+    // ป้ายประกาศกลางจอตอนเริ่ม Wave + หลอดเลือดบอส
+    private TMP_Text bannerText;
+    private float bannerTime;
+    private const float BannerDuration = 2.2f;
+    private RectTransform bossBar;
+    private RectTransform bossFill;
+    private TMP_Text bossText;
+
     private float elapsed;
     private bool timerRunning = true;
     private float manualOverclockLeft; // ใช้เมื่อไม่มี OverclockSkill ในฉาก (เรียกผ่าน ShowOverclock)
@@ -67,6 +76,7 @@ public class HUDManager : MonoBehaviour
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
+        if (waveManager != null) waveManager.WaveStarted -= OnWaveStarted;
     }
 
     private void Start()
@@ -74,18 +84,58 @@ public class HUDManager : MonoBehaviour
         if (player == null) player = FindAnyObjectByType<Player>();
         if (waveManager == null) waveManager = FindAnyObjectByType<WaveManager>();
         if (overclock == null) overclock = FindAnyObjectByType<OverclockSkill>();
+        if (gameManager == null) gameManager = FindAnyObjectByType<GameManager>();
+        if (waveManager != null) waveManager.WaveStarted += OnWaveStarted;
+    }
+
+    private void OnWaveStarted(int wave)
+    {
+        bool boss = waveManager != null && waveManager.CurrentWaveIsBoss;
+        bannerText.text = boss ? $"WAVE {wave}\n<size=48><color=#F25A4A>BOSS INCOMING!</color></size>" : $"WAVE {wave}";
+        bannerTime = BannerDuration;
+        bannerText.gameObject.SetActive(true);
+    }
+
+    private void UpdateBanner()
+    {
+        if (bannerTime <= 0f) return;
+        bannerTime -= Time.unscaledDeltaTime;
+        float k = 1f - bannerTime / BannerDuration;              // 0 → 1
+        float alpha = k < 0.15f ? k / 0.15f : (k > 0.75f ? (1f - k) / 0.25f : 1f);
+        bannerText.alpha = Mathf.Clamp01(alpha);
+        bannerText.rectTransform.localScale = Vector3.one * (k < 0.15f ? Mathf.Lerp(1.4f, 1f, k / 0.15f) : 1f);
+        if (bannerTime <= 0f) bannerText.gameObject.SetActive(false);
+    }
+
+    private void UpdateBossBar()
+    {
+        Zombie boss = waveManager != null ? waveManager.CurrentBoss : null;
+        bool show = boss != null && boss.Hp > 0;
+        if (bossBar.gameObject.activeSelf != show) bossBar.gameObject.SetActive(show);
+        if (!show) return;
+
+        float ratio = boss.MaxHp > 0 ? Mathf.Clamp01((float)boss.Hp / boss.MaxHp) : 0f;
+        bossFill.anchorMax = new Vector2(ratio, 1f);
+        bossText.text = $"BOSS  {boss.Hp}/{boss.MaxHp}";
     }
 
     private void Update()
     {
-        // ผู้เล่นตาย/ชนะ → Player ถูกปิด → หยุดนาฬิกา
-        if (player != null && !player.enabled) timerRunning = false;
-
-        if (timerRunning)
+        // ใช้เวลาจาก GameManager (หยุดเองตอน Pause / จบเกม) ถ้าไม่มีค่อยนับเอง
+        if (gameManager != null)
         {
+            elapsed = gameManager.ElapsedTime;
+            RefreshTime();
+        }
+        else if (timerRunning)
+        {
+            if (player != null && player.Status.Hp <= 0) timerRunning = false;
             elapsed += Time.deltaTime;
             RefreshTime();
         }
+
+        UpdateBanner();
+        UpdateBossBar();
 
         if (player != null)
         {
@@ -283,6 +333,38 @@ public class HUDManager : MonoBehaviour
         speedBoostRow = BuildBuffRow("BuffSpeed", "SPEED UP", speedBoostColor, root);
         fireRateRow = BuildBuffRow("BuffFireRate", "FIRE RATE+", fireRateColor, root);
         overclockRow = BuildBuffRow("BuffOverclock", "OVERCLOCK", skillColor, root);
+
+        // หลอดเลือดบอส (ใต้กรอบ Wave) ซ่อนไว้จนกว่าบอสจะออก
+        bossBar = Rect("BossBar", root, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, Vector2.zero);
+        bossBar.pivot = new Vector2(0.5f, 1);
+        bossBar.anchoredPosition = new Vector2(0, -140);
+        bossBar.sizeDelta = new Vector2(560, 40);
+        var bossBorder = bossBar.gameObject.AddComponent<Image>();
+        bossBorder.color = new Color(0.04f, 0.04f, 0.06f);
+        bossBorder.raycastTarget = false;
+        var bossBg = Rect("Bg", bossBar, Vector2.zero, Vector2.one, new Vector2(4, 4), new Vector2(-4, -4));
+        var bossBgImage = bossBg.gameObject.AddComponent<Image>();
+        bossBgImage.color = new Color(0.25f, 0.07f, 0.07f);
+        bossBgImage.raycastTarget = false;
+        bossFill = Rect("Fill", bossBg, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var bossFillImage = bossFill.gameObject.AddComponent<Image>();
+        bossFillImage.color = new Color(0.9f, 0.22f, 0.2f);
+        bossFillImage.raycastTarget = false;
+        bossText = Label(bossBar, 24, textColor, TextAlignmentOptions.Center);
+        bossText.outlineWidth = 0.25f;
+        bossText.outlineColor = new Color32(15, 18, 24, 255);
+        bossBar.gameObject.SetActive(false);
+
+        // ป้ายประกาศ Wave กลางจอ
+        bannerText = Label(root, 96, textColor, TextAlignmentOptions.Center);
+        bannerText.fontStyle = FontStyles.Bold;
+        bannerText.outlineWidth = 0.2f;
+        bannerText.outlineColor = new Color32(10, 10, 14, 255);
+        var bannerRect = bannerText.rectTransform;
+        bannerRect.anchorMin = bannerRect.anchorMax = new Vector2(0.5f, 0.5f);
+        bannerRect.sizeDelta = new Vector2(1200, 260);
+        bannerRect.anchoredPosition = new Vector2(0, 160);
+        bannerText.gameObject.SetActive(false);
 
         // Skill (ซ้ายล่าง): หัวข้อ SKILL + แถว Overclock
         var skillPanel = Panel("Skill", root, bottomLeft, new Vector2(30, 30), new Vector2(372, 132));

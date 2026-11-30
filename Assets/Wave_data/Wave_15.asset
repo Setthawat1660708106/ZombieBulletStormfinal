@@ -13,7 +13,13 @@ MonoBehaviour:
   m_Name: Wave_15
   m_EditorClassIdentifier: Assembly-CSharp::WaveData
   waveNumber: 15
-  isBossWave: 0
+  isBossWave: 1
   entries:
   - zombie: {fileID: 11400000, guid: 6b05f850714d1054b9a2c89cb100d25a, type: 2}
-    count: 75
+    count: 40
+  - zombie: {fileID: 11400000, guid: 17d765363e0143f289754b7c17c69be8, type: 2}
+    count: 21
+  - zombie: {fileID: 11400000, guid: 9c6b26e586164621b47a44b1e1ea6f1f, type: 2}
+    count: 13
+  - zombie: {fileID: 11400000, guid: 671f118c1ece48289aa25596e96077ec, type: 2}
+    count: 1

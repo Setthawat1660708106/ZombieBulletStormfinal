@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -20,6 +21,36 @@ public class MainMenu : MonoBehaviour
     {
         Time.timeScale = 1f;   // กันเกมค้าง ถ้าออกมาจากหน้า Game Over ที่หยุดเวลาไว้
         if (optionsPanel != null) optionsPanel.SetActive(false);
+        AudioManager.PlayMusic("music");
+        ShowBestScore();
+    }
+
+    // แสดงสถิติดีที่สุดที่มุมล่างของหน้าเมนู
+    private void ShowBestScore()
+    {
+        ScoreEntry best = HighScores.Best();
+        if (best == null) return;
+
+        Canvas canvas = FindAnyObjectByType<Canvas>();
+        if (canvas == null) return;
+
+        var go = new GameObject("BestScoreText", typeof(RectTransform));
+        go.transform.SetParent(canvas.transform, false);
+        var text = go.AddComponent<TextMeshProUGUI>();
+        text.text = $"BEST:  WAVE {best.wave}{(best.victory ? " (WIN)" : "")}   {best.kills} KILLS   {HighScores.FormatTime(best.time)}";
+        text.fontSize = 32;
+        text.alignment = TextAlignmentOptions.Center;
+        text.color = new Color(0.95f, 0.85f, 0.4f);
+        text.outlineWidth = 0.25f;
+        text.outlineColor = new Color32(10, 10, 14, 255);
+        text.raycastTarget = false;
+
+        var rt = text.rectTransform;
+        rt.anchorMin = new Vector2(0, 0);
+        rt.anchorMax = new Vector2(1, 0);
+        rt.pivot = new Vector2(0.5f, 0);
+        rt.anchoredPosition = new Vector2(0, 40);
+        rt.sizeDelta = new Vector2(0, 60);
     }
 
     private void Update()
@@ -43,6 +74,7 @@ public class MainMenu : MonoBehaviour
         }
 
         isLoading = true;
+        AudioManager.Play("click", 0.8f, 0f, 0f);
         Time.timeScale = 1f;
         SceneManager.LoadScene(gameSceneName);
     }
@@ -50,6 +82,7 @@ public class MainMenu : MonoBehaviour
     // ปุ่ม OPTIONS
     public void Options()
     {
+        AudioManager.Play("click", 0.8f, 0f, 0f);
         if (optionsPanel != null)
             optionsPanel.SetActive(!optionsPanel.activeSelf);
         else
@@ -66,6 +99,7 @@ public class MainMenu : MonoBehaviour
     public void QuitGame()
     {
         Debug.Log("MainMenu: Quit");
+        AudioManager.Play("click", 0.8f, 0f, 0f);
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;   // ใน Editor ให้หยุด Play Mode แทน
 #else

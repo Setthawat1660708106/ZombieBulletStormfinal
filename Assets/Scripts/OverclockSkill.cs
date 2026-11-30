@@ -43,6 +43,8 @@ public class OverclockSkill : MonoBehaviour
 
         readyTime = Time.time + cooldown;
         activeUntil = Time.time + duration;
+        AudioManager.Play("skill", 0.9f, 0f, 0f);
+        CameraShake.Shake(0.1f, 0.25f);
         foreach (Zombie z in waveManager.AliveZombies)
         {
             z.Effects.AddEffect(new SlowDebuff(duration));

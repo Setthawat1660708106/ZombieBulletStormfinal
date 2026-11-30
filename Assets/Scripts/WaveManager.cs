@@ -34,10 +34,16 @@ public class WaveManager : MonoBehaviour
     private readonly Queue<ZombieData> spawnQueue = new Queue<ZombieData>();
     private readonly List<Zombie> aliveZombies = new List<Zombie>();
     private int currentWave;
+    private int kills;
+    private Zombie currentBoss;
+    private bool currentWaveIsBoss;
     private int startingDamage;            // ดาเมจเริ่มต้นของผู้เล่น (ใช้ก่อนถึง Tier แรก)
     private SpriteRenderer playerSprite;   // ใช้คัดลอก Sorting Layer / Order ให้ซอมบี้
 
     public int CurrentWave => currentWave;
+    public int Kills => kills;
+    public Zombie CurrentBoss => currentBoss;      // บอสที่ยังมีชีวิต (null = ไม่มี)
+    public bool CurrentWaveIsBoss => currentWaveIsBoss;
     public int ZombiesRemaining => spawnQueue.Count + aliveZombies.Count;
     public IReadOnlyList<Zombie> AliveZombies => aliveZombies;
 
@@ -95,8 +101,12 @@ public class WaveManager : MonoBehaviour
         currentWave = wave.waveNumber;
         ApplyDamageTier(currentWave);
 
+        currentWaveIsBoss = wave.isBossWave;
+
         // Build the list, shuffle it (Fisher-Yates) so zombie types are mixed, then enqueue.
+        // บอสแยกไว้อีก List แล้วต่อท้าย Queue → บอสออกมาเป็นตัวสุดท้ายของ Wave เสมอ
         var list = new List<ZombieData>();
+        var bosses = new List<ZombieData>();
         foreach (var entry in wave.entries)
         {
             if (entry.zombie == null || entry.zombie.prefab == null)
@@ -104,7 +114,8 @@ public class WaveManager : MonoBehaviour
                 Debug.LogWarning($"Wave {wave.waveNumber}: a spawn entry has no ZombieData/prefab, skipped.");
                 continue;
             }
-            for (int i = 0; i < entry.count; i++) list.Add(entry.zombie);
+            var target = entry.zombie.isBoss ? bosses : list;
+            for (int i = 0; i < entry.count; i++) target.Add(entry.zombie);
         }
 
         for (int i = list.Count - 1; i > 0; i--)
@@ -115,6 +126,9 @@ public class WaveManager : MonoBehaviour
 
         spawnQueue.Clear();
         foreach (var z in list) spawnQueue.Enqueue(z);
+        foreach (var b in bosses) spawnQueue.Enqueue(b);
+
+        AudioManager.Play(wave.isBossWave ? "boss_wave" : "wave_start", 0.8f, 0f, 0f);
 
         Debug.Log($"Wave {currentWave} start: {spawnQueue.Count} zombies{(wave.isBossWave ? " (BOSS)" : "")}");
         WaveStarted?.Invoke(currentWave);
@@ -133,7 +147,11 @@ public class WaveManager : MonoBehaviour
 
         Zombie zombie = Instantiate(data.prefab, spawnPos, Quaternion.identity);
         MatchPlayerSorting(zombie);
-        zombie.Init(data, player);
+
+        // บอสเลือดเพิ่มตาม Wave: Wave 5 = x1, Wave 10 = x2, Wave 15 = x3
+        float hpMultiplier = data.isBoss ? Mathf.Max(1f, currentWave / 5f) : 1f;
+        zombie.Init(data, player, hpMultiplier);
+        if (data.isBoss) currentBoss = zombie;
         zombie.Died += OnZombieDied;
         aliveZombies.Add(zombie);
     }
@@ -155,6 +173,8 @@ public class WaveManager : MonoBehaviour
     {
         zombie.Died -= OnZombieDied;
         aliveZombies.Remove(zombie);
+        kills++;
+        if (zombie == currentBoss) currentBoss = null;
 
         if (dropTable != null) dropTable.TryDrop(zombie);
     }
@@ -162,6 +182,7 @@ public class WaveManager : MonoBehaviour
     public void OnWaveCleared()
     {
         Debug.Log($"Wave {currentWave} cleared");
+        AudioManager.Play("wave_clear", 0.8f, 0f, 0f);
         WaveCleared?.Invoke(currentWave);
     }
 
