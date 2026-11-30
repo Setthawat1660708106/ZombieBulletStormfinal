@@ -11,8 +11,13 @@ public class OverclockSkill : MonoBehaviour
 
     private InputAction action;
     private float readyTime; // Time.time when the skill can be used again
+    private float activeUntil; // Time.time when the slow effect ends (ใช้แสดงผลบน HUD)
 
     public float CooldownRemaining => Mathf.Max(0f, readyTime - Time.time);
+    public float Cooldown => cooldown;
+    public float Duration => duration;
+    public float ActiveRemaining => Mathf.Max(0f, activeUntil - Time.time);
+    public bool IsActive => ActiveRemaining > 0f;
 
     private void Awake()
     {
@@ -37,6 +42,7 @@ public class OverclockSkill : MonoBehaviour
         if (waveManager == null) return;
 
         readyTime = Time.time + cooldown;
+        activeUntil = Time.time + duration;
         foreach (Zombie z in waveManager.AliveZombies)
         {
             z.Effects.AddEffect(new SlowDebuff(duration));

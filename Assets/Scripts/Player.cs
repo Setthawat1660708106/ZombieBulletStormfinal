@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Tilemaps;
 
 [RequireComponent(typeof(Rigidbody2D), typeof(EffectManager))]
 public class Player : MonoBehaviour, IDamageable
@@ -8,6 +9,13 @@ public class Player : MonoBehaviour, IDamageable
     [SerializeField] private Bullet bulletPrefab;
     [SerializeField] private float muzzleDistance = 0.6f;
     [SerializeField] private SpriteRenderer sprite; // optional: flips to face the mouse
+
+    [Header("Map Bounds (กันเดินออกนอกแมพ)")]
+    [SerializeField] private bool clampToMap = true;
+    [Tooltip("Tilemap ที่เป็นขอบเขตแมพ ถ้าว่างไว้จะใช้ขอบจอของ Main Camera แทน")]
+    [SerializeField] private Tilemap mapTilemap;
+    [Tooltip("ระยะเว้นจากขอบ (ครึ่งหนึ่งของความกว้างตัวละครโดยประมาณ)")]
+    [SerializeField] private float edgePadding = 0.4f;
 
     private Rigidbody2D rb;
     private EffectManager effects;
@@ -30,6 +38,7 @@ public class Player : MonoBehaviour, IDamageable
         effects = GetComponent<EffectManager>();
         cam = Camera.main;
         status.Init();
+        if (mapTilemap != null) mapTilemap.CompressBounds(); // ตัดช่องว่างที่ไม่มี Tile ออก
 
         moveAction = new InputAction("Move", InputActionType.Value);
         moveAction.AddCompositeBinding("2DVector")
@@ -63,7 +72,55 @@ public class Player : MonoBehaviour, IDamageable
 
     private void FixedUpdate()
     {
-        rb.linearVelocity = moveInput * GetCurrentSpeed();
+        Vector2 velocity = moveInput * GetCurrentSpeed();
+
+        if (clampToMap && TryGetMapBounds(out Vector2 min, out Vector2 max))
+        {
+            Vector2 pos = rb.position;
+
+            // ถ้าอยู่นอกขอบอยู่แล้ว (เช่น โดนชนกระเด็น) ดึงกลับเข้ามา
+            Vector2 clamped = new Vector2(Mathf.Clamp(pos.x, min.x, max.x), Mathf.Clamp(pos.y, min.y, max.y));
+            if (clamped != pos)
+            {
+                rb.position = clamped;
+                pos = clamped;
+            }
+
+            // ไม่ให้เดินต่อไปทางที่ออกนอกขอบ (ยังเดินเลียบขอบได้)
+            Vector2 next = pos + velocity * Time.fixedDeltaTime;
+            if ((next.x < min.x && velocity.x < 0f) || (next.x > max.x && velocity.x > 0f)) velocity.x = 0f;
+            if ((next.y < min.y && velocity.y < 0f) || (next.y > max.y && velocity.y > 0f)) velocity.y = 0f;
+        }
+
+        rb.linearVelocity = velocity;
+    }
+
+    // ขอบเขตแมพในพิกัดโลก (หักระยะ edgePadding แล้ว)
+    private bool TryGetMapBounds(out Vector2 min, out Vector2 max)
+    {
+        if (mapTilemap != null)
+        {
+            Bounds local = mapTilemap.localBounds;
+            min = mapTilemap.transform.TransformPoint(local.min);
+            max = mapTilemap.transform.TransformPoint(local.max);
+        }
+        else if (cam != null && cam.orthographic)
+        {
+            float halfH = cam.orthographicSize;
+            float halfW = halfH * cam.aspect;
+            Vector2 c = cam.transform.position;
+            min = new Vector2(c.x - halfW, c.y - halfH);
+            max = new Vector2(c.x + halfW, c.y + halfH);
+        }
+        else
+        {
+            min = max = Vector2.zero;
+            return false;
+        }
+
+        min += Vector2.one * edgePadding;
+        max -= Vector2.one * edgePadding;
+        return min.x < max.x && min.y < max.y;
     }
 
     private void UpdateAim()
