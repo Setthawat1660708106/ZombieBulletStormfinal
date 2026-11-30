@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c3e459f6d0685b743a95e4526361798d, type: 3}
-  m_Name: Wave_02
+  m_Name: Wave_04
   m_EditorClassIdentifier: Assembly-CSharp::WaveData
-  waveNumber: 2
+  waveNumber: 4
   isBossWave: 0
   entries:
   - zombie: {fileID: 11400000, guid: 6b05f850714d1054b9a2c89cb100d25a, type: 2}
-    count: 7
+    count: 20

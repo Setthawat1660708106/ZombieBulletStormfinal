@@ -4,6 +4,14 @@ using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
+// ดาเมจของผู้เล่นตั้งแต่ Wave ที่กำหนดเป็นต้นไป
+[Serializable]
+public class DamageTier
+{
+    public int fromWave = 5;
+    public int damage = 12;
+}
+
 public class WaveManager : MonoBehaviour
 {
     [SerializeField] private List<WaveData> waves = new List<WaveData>();
@@ -14,10 +22,19 @@ public class WaveManager : MonoBehaviour
     [SerializeField] private float timeBetweenWaves = 3f;
     [SerializeField] private int maxAlive = 40;           // cap on zombies on screen at once
 
+    [Header("Player Damage per Wave")]
+    [Tooltip("Wave 1-4 = ดาเมจเริ่มต้นของผู้เล่น, Wave 5-10 = 12, Wave 11 ขึ้นไป = 14")]
+    [SerializeField] private List<DamageTier> damageTiers = new List<DamageTier>
+    {
+        new DamageTier { fromWave = 5,  damage = 12 },
+        new DamageTier { fromWave = 11, damage = 14 },
+    };
+
     // Queue: zombies waiting to spawn, in the order they will appear.
     private readonly Queue<ZombieData> spawnQueue = new Queue<ZombieData>();
     private readonly List<Zombie> aliveZombies = new List<Zombie>();
     private int currentWave;
+    private int startingDamage;            // ดาเมจเริ่มต้นของผู้เล่น (ใช้ก่อนถึง Tier แรก)
     private SpriteRenderer playerSprite;   // ใช้คัดลอก Sorting Layer / Order ให้ซอมบี้
 
     public int CurrentWave => currentWave;
@@ -38,6 +55,7 @@ public class WaveManager : MonoBehaviour
             return;
         }
 
+        startingDamage = player.Status.GetBaseDamage();
         StartCoroutine(RunWaves());
     }
 
@@ -75,6 +93,7 @@ public class WaveManager : MonoBehaviour
     public void StartWave(WaveData wave)
     {
         currentWave = wave.waveNumber;
+        ApplyDamageTier(currentWave);
 
         // Build the list, shuffle it (Fisher-Yates) so zombie types are mixed, then enqueue.
         var list = new List<ZombieData>();
@@ -144,16 +163,24 @@ public class WaveManager : MonoBehaviour
     {
         Debug.Log($"Wave {currentWave} cleared");
         WaveCleared?.Invoke(currentWave);
-        GrantWaveBonus(currentWave);
     }
 
-    // Clearing wave 10, 20, ... gives +10 permanent damage (active when wave 11, 21, ... starts).
-    public void GrantWaveBonus(int clearedWave)
+    // ตั้งดาเมจของผู้เล่นตาม Tier ของ Wave ปัจจุบัน (เลือก Tier ที่ fromWave สูงสุดแต่ไม่เกิน Wave นี้)
+    public void ApplyDamageTier(int wave)
     {
-        if (clearedWave > 0 && clearedWave % 10 == 0)
+        int damage = startingDamage;
+        int bestFrom = int.MinValue;
+        foreach (var tier in damageTiers)
         {
-            player.Status.AddPermanentDamage(10);
-            Debug.Log("Wave bonus: Base Damage +10");
+            if (tier != null && wave >= tier.fromWave && tier.fromWave > bestFrom)
+            {
+                bestFrom = tier.fromWave;
+                damage = tier.damage;
+            }
         }
+
+        if (player.Status.GetBaseDamage() == damage) return;
+        player.Status.SetBaseDamage(damage);
+        Debug.Log($"Wave {wave}: Player Base Damage = {damage}");
     }
 }

@@ -19,6 +19,7 @@ public class PlayerStatus
     public void Init() => hp = maxHp;
     public int GetBaseDamage() => baseDamage;
     public void AddPermanentDamage(int n) => baseDamage += n;
+    public void SetBaseDamage(int n) => baseDamage = Mathf.Max(0, n);
     public void Heal(int n) => hp = Mathf.Min(maxHp, hp + n);
 
     // returns true if the player is dead after this hit

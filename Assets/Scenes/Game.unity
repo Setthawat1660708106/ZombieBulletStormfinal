@@ -710,9 +710,19 @@ MonoBehaviour:
   waves:
   - {fileID: 11400000, guid: d49427a97f04ac24294fa9194df350f3, type: 2}
   - {fileID: 11400000, guid: 7efef783e3000844b80d6f2708529a17, type: 2}
-  - {fileID: 11400000, guid: 7efef783e3000844b80d6f2708529a17, type: 2}
-  - {fileID: 11400000, guid: 7efef783e3000844b80d6f2708529a17, type: 2}
-  - {fileID: 11400000, guid: 7efef783e3000844b80d6f2708529a17, type: 2}
+  - {fileID: 11400000, guid: 7edee5fafb12f3c4d89d03bc03c0d8ab, type: 2}
+  - {fileID: 11400000, guid: 56fa7c6fc7c74932b179de5171fc3386, type: 2}
+  - {fileID: 11400000, guid: 7b467803177c4e74abe2da3936889084, type: 2}
+  - {fileID: 11400000, guid: 875851e9f220451a9953fe58e79c8ab4, type: 2}
+  - {fileID: 11400000, guid: e0702c02eb4e4f2db654027fb890d266, type: 2}
+  - {fileID: 11400000, guid: 0038f48b839a4d34bb1226fbb7e5d72d, type: 2}
+  - {fileID: 11400000, guid: 8a92c6bd39004f9197b69ae49b4f6f3c, type: 2}
+  - {fileID: 11400000, guid: fbbe8250886648e4b6b4601bc7122fa7, type: 2}
+  - {fileID: 11400000, guid: 64e931242ac0429ca3ffc4351a07dba0, type: 2}
+  - {fileID: 11400000, guid: 95a4a46910774dc9a0ab63ee87122265, type: 2}
+  - {fileID: 11400000, guid: 962b3d6bdae947ae99c6cfaa57e4540b, type: 2}
+  - {fileID: 11400000, guid: 53db990de9654a4b998e16b2d08a3886, type: 2}
+  - {fileID: 11400000, guid: 5dd9230efc4b414dba7cd0ddb39a8236, type: 2}
   spawnPoints:
   - {fileID: 724678876}
   - {fileID: 888748865}
@@ -4119,7 +4129,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 70, y: -60}
+  m_AnchoredPosition: {x: 819, y: -1021}
   m_SizeDelta: {x: 300, y: 30}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &722443270
